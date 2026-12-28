@@ -52,6 +52,8 @@ class AuthApi {
     } on DioException catch (e) {
       final code = e.response?.statusCode;
       if (code == 401) throw AuthException('Invalid email or password.');
+      final blocked = _countryBlocked(e.response);
+      if (blocked != null) throw blocked;
       if (code == 429) {
         throw AuthException('Too many attempts. Try again in a minute.');
       }
@@ -85,6 +87,8 @@ class AuthApi {
       if (code == 429) {
         throw AuthException('Too many attempts. Try again in a minute.');
       }
+      final blocked = _countryBlocked(e.response);
+      if (blocked != null) throw blocked;
       if (code != null && code >= 400 && code < 500) {
         throw AuthException(
           "That code didn't work. Show a fresh one on the web app and scan "
@@ -95,6 +99,19 @@ class AuthApi {
         'Could not reach Mantle. Check the server URL and your connection.',
       );
     }
+  }
+
+  /// Sign-in blocked by the server's country list: its own words, which name
+  /// the country. Null for every other answer.
+  AuthException? _countryBlocked(Response<dynamic>? res) {
+    final body = res?.data;
+    if (body is! Map || body['code'] != 'policy_signin_country') return null;
+    final error = body['error'];
+    return AuthException(
+      error is String && error.isNotEmpty
+          ? error
+          : 'Sign-in from your country is blocked.',
+    );
   }
 
   /// `POST /api/auth/mobile-logout` — revokes the token server-side. Best-effort;
