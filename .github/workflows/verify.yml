@@ -17,6 +17,11 @@ concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The version line pubspec.lock was made with. Flutter 3.50 cannot resolve
+  # riverpod_generator with freezed: move both together with the lock file.
+  FLUTTER_VERSION: '3.44.9'
+
 jobs:
   check:
     name: analyze, test, codegen, android
@@ -33,6 +38,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - run: flutter --version
@@ -74,6 +80,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - run: flutter pub get
